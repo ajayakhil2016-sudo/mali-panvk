@@ -1,0 +1,44 @@
+
+name: Build PanVK Android ARM64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install LLVM 21
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 21
+          sudo apt-get update
+          sudo apt-get install -y \
+            llvm-21-dev libclang-21-dev clang-21 \
+            libclc-21-dev libllvmspirvlib-21-dev \
+            meson ninja-build pkg-config \
+            glslang-tools python3-mako \
+            python3-packaging python3-yaml
+
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK r29
+        run: |
+          sdkmanager "ndk;29.0.14206865"
+
+      - name: Build PanVK
+        run: |
+          export PATH="/usr/lib/llvm-21/bin:$PATH"
+          ./build.sh "$ANDROID_HOME/ndk/29.0.14206865"
+
+      - name: Upload driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: PanVK-Android-ARM64
+          path: dist/*.zip
